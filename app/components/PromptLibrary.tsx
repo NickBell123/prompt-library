@@ -4,7 +4,13 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { samplePrompts } from "@/lib/sample-prompts";
-import { loadPrompts, loadTheme, savePrompts, saveTheme } from "@/lib/storage";
+import {
+  hasStoredData,
+  loadPrompts,
+  loadTheme,
+  savePrompts,
+  saveTheme,
+} from "@/lib/storage";
 import { Prompt } from "@/lib/types";
 import type { Theme } from "@/lib/storage";
 
@@ -27,10 +33,12 @@ export default function PromptLibrary() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    const storedPrompts = loadPrompts();
+    const isFirstRun = !hasStoredData();
+    const storedPrompts = isFirstRun ? samplePrompts : loadPrompts();
+
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrating client-only localStorage state on mount
-    setPrompts(storedPrompts.length > 0 ? storedPrompts : samplePrompts);
-    if (storedPrompts.length === 0) {
+    setPrompts(storedPrompts);
+    if (isFirstRun) {
       savePrompts(samplePrompts);
     }
     setTheme(loadTheme());
@@ -45,7 +53,12 @@ export default function PromptLibrary() {
   }, [theme, hydrated]);
 
   function toggleTheme() {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+    setTheme((prev) => {
+      const nextTheme = prev === "light" ? "dark" : "light";
+      applyTheme(nextTheme);
+      saveTheme(nextTheme);
+      return nextTheme;
+    });
   }
 
   const filteredPrompts = useMemo(() => {

@@ -64,6 +64,11 @@ function normalizePrompt(prompt: Prompt): Prompt {
 }
 
 // Public API - all localStorage access goes through here
+export function hasStoredData(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(STORAGE_KEY) !== null;
+}
+
 export function loadPrompts(): Prompt[] {
   return loadData().prompts.map(normalizePrompt);
 }
